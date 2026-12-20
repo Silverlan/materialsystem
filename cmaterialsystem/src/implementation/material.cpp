@@ -225,6 +225,17 @@ pragma::material::SpriteSheetAnimation *pragma::material::CMaterial::GetSpriteSh
 	}
 	return m_spriteSheetAnimation.has_value() ? &*m_spriteSheetAnimation : nullptr;
 }
+void pragma::material::apply_texture(TextureInfo &texInfo, std::shared_ptr<pragma::material::Texture> texture)
+{
+	texInfo.texture = texture;
+	if(!texture)
+		return;
+	// The width and height should already be applied in most cases (they're extracted from the
+	// file header information before the texture is loaded), however for vector graphics
+	// we have to update it here.
+	texInfo.width = texture->GetWidth();
+	texInfo.height = texture->GetHeight();
+}
 void pragma::material::CMaterial::LoadTexture(TextureMipmapMode mipmapMode, TextureInfo &texInfo, TextureLoadFlags loadFlags, const std::shared_ptr<CallbackInfo> &callbackInfo)
 {
 	if(texInfo.texture == nullptr) // Texture hasn't been initialized yet
@@ -232,7 +243,7 @@ void pragma::material::CMaterial::LoadTexture(TextureMipmapMode mipmapMode, Text
 		auto &textureManager = GetTextureManager();
 		auto &context = GetContext();
 
-		texInfo.texture = nullptr;
+		apply_texture(texInfo, nullptr);
 		auto loadInfo = std::make_unique<TextureLoadInfo>();
 		loadInfo->mipmapMode = mipmapMode;
 		if(!pragma::math::is_flag_set(loadFlags, TextureLoadFlags::LoadInstantly)) {
@@ -247,7 +258,7 @@ void pragma::material::CMaterial::LoadTexture(TextureMipmapMode mipmapMode, Text
 			auto &vkTex = tex->GetVkTexture();
 			if(vkTex && m_sampler)
 				vkTex->SetSampler(*m_sampler);
-			texInfo.texture = tex;
+			apply_texture(texInfo, tex);
 		}
 		else if(callbackInfo && callbackInfo->onload.IsValid())
 			callbackInfo->onload.Call<void, std::shared_ptr<Texture>>(nullptr);
@@ -284,7 +295,7 @@ void pragma::material::CMaterial::SetTexture(const std::string &identifier, Text
 	auto dsSettingsTmp = datasystem::create_data_settings({});
 	auto dataTex = std::make_shared<datasystem::Texture>(*dsSettingsTmp, ""); // Data settings will be overwrriten by AddData-call below
 	auto &v = dataTex->GetValue();
-	v.texture = texture->shared_from_this();
+	apply_texture(v, texture->shared_from_this());
 	v.width = texture->GetWidth();
 	v.height = texture->GetHeight();
 	v.name = texture->GetName();
@@ -375,7 +386,7 @@ void pragma::material::CMaterial::LoadTexture(TextureInfo &texInfo, bool precach
 			loadInfo->flags = pragma::util::AssetLoadFlags::IgnoreCache | pragma::util::AssetLoadFlags ::DontCache;
 	}
 	if(!precache)
-		texInfo.texture = textureManager.LoadAsset(texInfo.name, std::move(loadInfo));
+		apply_texture(texInfo, textureManager.LoadAsset(texInfo.name, std::move(loadInfo)));
 	else
 		textureManager.PreloadAsset(texInfo.name, std::move(loadInfo));
 }

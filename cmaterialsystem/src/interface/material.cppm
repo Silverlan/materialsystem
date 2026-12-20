@@ -13,6 +13,7 @@ export import pragma.materialsystem;
 
 export {
 	namespace pragma::material {
+		DLLCMATSYS void apply_texture(TextureInfo &texInfo, std::shared_ptr<Texture> texture);
 #pragma warning(push)
 #pragma warning(disable : 4251)
 		class CMaterialManager;
